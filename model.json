@@ -1,0 +1,21 @@
+{
+  "batch_size": 32,
+  "seq_len": 81,
+  "num_puzzle_identifiers": 1,
+  "vocab_size": 11,
+  "H_cycles": 3,
+  "L_cycles": 6,
+  "H_layers": 0,
+  "L_layers": 2,
+  "hidden_size": 512,
+  "expansion": 4,
+  "num_heads": 8,
+  "pos_encodings": "rope",
+  "halt_max_steps": 16,
+  "halt_exploration_prob": 0.1,
+  "forward_dtype": "bfloat16",
+  "mlp_t": false,
+  "puzzle_emb_ndim": 512,
+  "puzzle_emb_len": 16,
+  "no_ACT_continue": true
+}

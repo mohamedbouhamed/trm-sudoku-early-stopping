@@ -1,0 +1,6 @@
+mode,accuracy,mean_steps,latency_n,mean_ms,median_ms,benchmark_solved,changed_correctness_vs_batch
+Fixed,88.68,16.0,100,423.8,424.02,88,0
+Stability,99.6,3.72,100,95.33,81.52,100,0
+Confidence,96.76,1.7432,100,41.66,27.48,98,0
+Learned,95.32,1.7292,100,41.58,27.4,99,0
+Rules,99.6,1.7296,100,41.35,27.47,100,0
