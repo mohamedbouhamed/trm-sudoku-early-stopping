@@ -14,6 +14,8 @@ A Tiny Recursive Model (TRM) can find a correct Sudoku solution and then change 
 
 Stability and validity solved the same 4,132 puzzles. Stability can still fail. On Sudoku-Extreme it accepted five wrong grids before step 16. All five were also wrong at step 16. The best fixed step depended on the sample. Accuracy peaked at step 5 on our generated puzzles and at step 16 on Sudoku-Extreme.
 
+[Read the four-page project report (PDF)](docs/Bouhamed_Boumelki_TRM_Report.pdf)
+
 ## Verify the results
 
 Run these commands from the repository root with Python 3.10 or later. Replay uses the standard library and the recorded predictions. It requires no model download or GPU.
