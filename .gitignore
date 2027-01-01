@@ -1,0 +1,24 @@
+# Local Python environments and tooling
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.DS_Store
+
+# Third-party downloads, weights and compiled generator
+/official-trm/
+/exchange-bank/
+*.pt
+*.pth
+*.safetensors
+/generate
+/test250k.csv
+/exchange.csv
+/regenerated.csv
+
+# Optional runs and detailed tables derived from the recorded results
+/runs/
+/results/curves.csv
+/results/decisions.csv
+/results/scores.csv

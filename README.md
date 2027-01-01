@@ -2,9 +2,11 @@
 
 **Mohamed Bouhamed and Ziyad Boumelki** · CentraleSupélec · Deep Learning 2026–2027
 
-[View the A1 poster](Bouhamed_Boumelki_TRM_Poster.pdf) · [Original paper](https://arxiv.org/abs/2510.04871) · [Five-policy results](comparison.csv)
+[View the A1 poster](Bouhamed_Boumelki_TRM_Poster.pdf) · [Original paper](https://arxiv.org/abs/2510.04871) · [Five-policy results](results/comparison.csv)
 
 A Tiny Recursive Model (TRM) can find a correct Sudoku solution and then change it. On 4,500 puzzles, **stopping after three identical predictions recovered all 511 solutions lost by step 16**. This rule used no Sudoku constraints. It kept all 3,621 solutions that were correct at step 16.
+
+![Exact matches peak at 97.64% at step five and fall to 88.68% at step sixteen.](figures/accuracy.svg)
 
 | Test sample | Puzzles | Step 16 | Three identical grids | First valid grid | Recovered |
 |---|---:|---:|---:|---:|---:|
@@ -18,7 +20,7 @@ Stability and validity solved the same 4,132 puzzles. Stability can still fail. 
 
 ## Verify the results
 
-Run these commands from the repository root with Python 3.10 or later. Replay uses the standard library and the recorded predictions. It requires no model download or GPU.
+Run this command from the repository root with Python 3.10 or later. Replay uses the standard library and the recorded predictions. It requires no model download or GPU.
 
 ```sh
 python3 replay.py --check
@@ -26,10 +28,31 @@ python3 replay.py --check
 
 The last line should read `Poster totals verified.` The script compares individual puzzles, so equal accuracy alone cannot pass the check if the two rules solve different puzzles.
 
-- [custom.csv](custom.csv) contains the generated puzzles and solutions. [custom-trace.csv](custom-trace.csv) records predictions, confidence and halt logits for all 16 steps.
-- [external.csv](external.csv) stores three 16-character strings per external puzzle. Read them as text to keep leading zeros. Each bit records exact correctness, Sudoku validity or equality with the previous prediction. Only the last two signals drive stopping. The first equality bit is always zero.
-- [latency.csv](latency.csv) contains live timings. The replay script summarizes these measurements without running the model.
-- To repeat threshold selection, run `python3 policy.py tune`. To regenerate the per-puzzle decisions, accuracy curves and scores by clue count, run `python3 policy.py analyse`. These commands write CSV and JSON outputs locally.
+## Explore the project
+
+| Folder | Contents |
+|---|---|
+| [src](src/) | Stopping policies, the Sudoku solver, inference and timing |
+| [scripts](scripts/) | Puzzle generation, external evaluation and figure generation |
+| [configs](configs/) | Model parameters and selected thresholds |
+| [data](data/) | Generated boards, validation puzzles and Exchange attribution |
+| [results](results/) | Recorded predictions, timing measurements and policy comparison |
+| [tests](tests/) | Policy and result checks with Python’s standard library |
+| [docs](docs/reproduction.md) | Data formats, threshold selection and fresh runs on Apple Silicon |
+
+## How the stopping rule works
+
+The model reuses one two-layer network. Each outer step runs three cycles of six latent updates and one answer update. Our policy inspects the decoded grid after each outer step.
+
+```mermaid
+flowchart LR
+    A[Sudoku puzzle] --> B[Run one TRM step]
+    B --> C{Three identical grids in a row?}
+    C -->|Yes| D[Return current grid]
+    C -->|No| E{Step 16 reached?}
+    E -->|Yes| D
+    E -->|No| B
+```
 
 ## What we tested
 
@@ -50,37 +73,5 @@ Accuracy and mean steps cover 2,500 puzzles. We timed the same 100 puzzles for e
 ## Data and sampling
 
 - **Generated.** We removed clues from 500 solved boards while preserving uniqueness. Each board contributes five nested puzzles with 25, 30, 35, 40 or 45 clues. These five observations are correlated. Keeping only boards that reached 25 clues introduces selection bias.
-- **[Sudoku Exchange](https://github.com/grantm/sudoku-exchange-puzzle-bank/tree/d8c8ebaee0c08c412cfba96af1923dfa61c83317).** We sampled 250 puzzles from each of four difficulty levels with seed 42. On a separate 128-puzzle validation set (32 per level, seed 73), we selected the confidence threshold and stability window by maximizing exact matches, then minimizing steps. The [data license](EXCHANGE-DATA-LICENSE.txt) applies to the Exchange puzzles.
+- **[Sudoku Exchange](https://github.com/grantm/sudoku-exchange-puzzle-bank/tree/d8c8ebaee0c08c412cfba96af1923dfa61c83317).** We sampled 250 puzzles from each of four difficulty levels with seed 42. On a separate 128-puzzle validation set (32 per level, seed 73), we selected the confidence threshold and stability window by maximizing exact matches, then minimizing steps. The [data license](data/EXCHANGE-DATA-LICENSE.txt) applies to the Exchange puzzles.
 - **[Sudoku-Extreme](https://huggingface.co/datasets/sapientinc/sudoku-extreme).** We sampled 1,000 puzzles without replacement from the first 250,000 test rows with seed 42. The original download was partial. Our result describes this subset and checkpoint. The paper used a different evaluation setup.
-
-## Optional fresh inference on Apple Silicon
-
-Use a separate checkout for fresh runs because the scripts replace local result files. The original runs used Python 3.14, bfloat16 and PyTorch MPS. Download the linked checkpoint's `model.pt` as `sudoku-att.pt` in the repository root. The weights and third-party repositories are separate downloads.
-
-```sh
-git clone https://github.com/SamsungSAILMontreal/TinyRecursiveModels.git official-trm
-git -C official-trm checkout c01103738605ba39d1430519b1ee0c62f4c707f8
-python3 -m venv .venv
-.venv/bin/python -m pip install -r requirements.txt
-.venv/bin/python infer.py validation custom
-python3 policy.py tune
-python3 policy.py analyse
-.venv/bin/python bench.py
-python3 replay.py
-```
-
-To rebuild the generated boards separately, use Apple clang with libc++ and run `clang++ -std=c++17 -O3 generate.cpp -o generate` followed by `./generate > regenerated.csv`. Random shuffling can vary by C++ standard library.
-
-For the external sets, save the Sudoku-Extreme test CSV header and first 250,000 data rows as `test250k.csv` with the original row order. Run the following after the environment setup above. The verification script also regenerates the validation puzzles.
-
-```sh
-git clone https://github.com/grantm/sudoku-exchange-puzzle-bank.git exchange-bank
-git -C exchange-bank checkout d8c8ebaee0c08c412cfba96af1923dfa61c83317
-python3 prepare_exchange.py
-python3 verify.py
-.venv/bin/python run_exchange.py --device mps --size 1000 --prefix exchange
-.venv/bin/python run_trm.py --device mps --size 1000 --prefix trm1000
-python3 replay.py --compress .
-```
-
-Fresh runs can vary with hardware and numerical precision. The published [comparison](comparison.csv) is a snapshot of the original run.
